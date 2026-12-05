@@ -1,0 +1,9 @@
+{
+  "name": "resumepoint",
+  "version": "0.1.0",
+  "description": "Capture a private Git work checkpoint and compare it when resuming a session.",
+  "author": {
+    "name": "3more102",
+    "url": "https://github.com/3more102"
+  }
+}

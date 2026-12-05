@@ -1,0 +1,1 @@
+{"name":"resumepoint-marketplace","description":"Tools for picking up interrupted development work.","owner":{"name":"ResumePoint"},"plugins":[{"name":"resumepoint","source":"./plugins/resumepoint","description":"Pause with a private Git checkpoint and see what changed when you come back."}]}
