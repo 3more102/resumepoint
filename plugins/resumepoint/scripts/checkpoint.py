@@ -120,11 +120,14 @@ def capture(root, destination, notes):
         raise ValueError("Use a private checkpoint path outside the project checkout")
     data={"schema":1,"saved_utc":datetime.now(timezone.utc).isoformat(),
           "state":snapshot(root),"notes":{k:checked_note(v) for k,v in notes.items()}}
+    # Apply the same UTF-8 byte limit as load() before creating a file.
+    raw=(json.dumps(data,indent=2,ensure_ascii=True)+"\n").encode("utf-8")
+    if len(raw)>LIMIT:
+        raise ValueError("Checkpoint exceeds 4 MiB")
     # Exclusive create and best-effort private permissions on platforms that support modes.
     fd=os.open(destination,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-    with os.fdopen(fd,"w",encoding="utf-8") as sink:
-        json.dump(data,sink,indent=2,ensure_ascii=True)
-        sink.write("\n")
+    with os.fdopen(fd,"wb") as sink:
+        sink.write(raw)
     return data
 
 
