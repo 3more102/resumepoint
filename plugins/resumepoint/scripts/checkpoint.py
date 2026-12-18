@@ -122,9 +122,21 @@ def capture(root, destination, notes):
           "state":snapshot(root),"notes":{k:checked_note(v) for k,v in notes.items()}}
     # Exclusive create and best-effort private permissions on platforms that support modes.
     fd=os.open(destination,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
-    with os.fdopen(fd,"w",encoding="utf-8") as sink:
-        json.dump(data,sink,indent=2,ensure_ascii=True)
-        sink.write("\n")
+    created=None
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as sink:
+            created=os.fstat(fd)
+            json.dump(data,sink,indent=2,ensure_ascii=True)
+            sink.write("\n")
+    except (OSError, ValueError, TypeError):
+        # A failed exclusive write should not block a retry with partial JSON.
+        # Preserve the original exception if the filesystem refuses cleanup.
+        try:
+            if created is not None and os.path.samestat(created, destination.lstat()):
+                destination.unlink()
+        except OSError:
+            pass
+        raise
     return data
 
 
