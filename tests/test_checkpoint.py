@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import importlib.util
 import json
 from pathlib import Path
@@ -5,6 +6,7 @@ import stat
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("resumepoint",ROOT/"plugins/resumepoint/scripts/checkpoint.py")
@@ -45,6 +47,27 @@ class Checkpoint(unittest.TestCase):
         self.assertNotIn("first version",checkpoint.read_text())
         with self.assertRaises(FileExistsError):
             rp.capture(self.repo,checkpoint,self.notes)
+
+    def test_failed_write_does_not_leave_a_checkpoint(self):
+        target=self.folder/"checkpoint.json"
+
+        fdopen=rp.os.fdopen
+
+        @contextmanager
+        def failing_writer(fd, *args, **kwargs):
+            with fdopen(fd, *args, **kwargs) as stream:
+                class Writer:
+                    def write(self, content):
+                        stream.write(content[:1])
+                        raise OSError("simulated write failure")
+                yield Writer()
+
+        with patch.object(rp.os, "fdopen", side_effect=failing_writer):
+            with self.assertRaisesRegex(OSError, "simulated write failure"):
+                rp.capture(self.repo,target,self.notes)
+        self.assertFalse(target.exists())
+        rp.capture(self.repo,target,self.notes)
+        self.assertEqual(rp.load(target)["notes"],self.notes)
 
     def test_separates_staging_and_branch_switch(self):
         p=self.repo/"b.py"
