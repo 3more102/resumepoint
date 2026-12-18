@@ -1,8 +1,10 @@
 import importlib.util
 import json
+import os
 from pathlib import Path
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -75,6 +77,23 @@ class Checkpoint(unittest.TestCase):
         delta=rp.changes(state,state)
         self.assertEqual(delta["unverified_dirty"],["b.py"])
         self.assertEqual(delta["changed_dirty"],[])
+
+    @unittest.skipUnless(os.name == "posix", "newline path requires POSIX")
+    def test_cli_round_trip_preserves_trailing_newlines_in_checkout_path(self):
+        renamed=self.folder/"checkout\n\n"
+        self.repo.rename(renamed)
+        self.repo=renamed
+        checkpoint=self.folder/"checkpoint.json"
+        script=ROOT/"plugins/resumepoint/scripts/checkpoint.py"
+        saved=subprocess.run([sys.executable,str(script),"save",str(self.repo),
+                              str(checkpoint),"--next","Review changes"],
+                             capture_output=True,text=True)
+        self.assertEqual(saved.returncode,0,saved.stderr)
+        (self.repo/"b.py").write_text("new contents\n")
+        compared=subprocess.run([sys.executable,str(script),"compare",str(self.repo),
+                                 str(checkpoint),"--json"],capture_output=True,text=True)
+        self.assertEqual(compared.returncode,0,compared.stderr)
+        self.assertEqual(json.loads(compared.stdout)["comparison"]["new_dirty"],["b.py"])
 
     def test_checkpoint_must_stay_outside_repo_and_match_checkout(self):
         with self.assertRaisesRegex(ValueError,"outside"):

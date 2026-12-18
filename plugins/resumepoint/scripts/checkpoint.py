@@ -61,7 +61,8 @@ def identity(root):
 
 def snapshot(root):
     root=root.resolve()
-    actual=Path(os.fsdecode(git(root,"rev-parse","--show-toplevel").rstrip(b"\n"))).resolve()
+    # Git adds one record terminator; any preceding LF can be part of the path.
+    actual=Path(os.fsdecode(git(root,"rev-parse","--show-toplevel").removesuffix(b"\n"))).resolve()
     if root!=actual:
         raise ValueError("Use the Git checkout root")
     head=git(root,"rev-parse","--verify","HEAD^{commit}").decode().strip()
