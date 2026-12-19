@@ -65,7 +65,7 @@ def snapshot(root):
     if root!=actual:
         raise ValueError("Use the Git checkout root")
     head=git(root,"rev-parse","--verify","HEAD^{commit}").decode().strip()
-    branch=git(root,"rev-parse","--abbrev-ref","HEAD").decode("utf-8","backslashreplace").strip()
+    branch=git(root,"rev-parse","--abbrev-ref","HEAD").rstrip(b"\r\n").decode("utf-8","backslashreplace")
     if not SHA.fullmatch(head):
         raise ValueError("No verified HEAD commit")
     raw=git(root,"-c","core.fsmonitor=false","status","--porcelain=v2","-z","--untracked-files=all",
