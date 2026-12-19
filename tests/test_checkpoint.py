@@ -60,6 +60,17 @@ class Checkpoint(unittest.TestCase):
         self.assertTrue(delta["branch_changed"])
         self.assertFalse(delta["head_changed"])
 
+    def test_detects_branch_changes_with_valid_unicode_spaces(self):
+        earlier = rp.snapshot(self.repo)
+        for branch in ("base\u00a0", "\u2003base"):
+            with self.subTest(branch=branch):
+                self.git("switch", "-qc", branch)
+                later = rp.snapshot(self.repo)
+                self.assertEqual(later["branch"], branch)
+                difference = rp.changes(earlier, later)
+                self.assertTrue(difference["branch_changed"])
+                self.assertFalse(difference["head_changed"])
+
     def test_untracked_and_excluded_paths_are_count_only(self):
         (self.repo/".env.example").write_text("DEMO_VALUE=example\n")
         (self.repo/"untracked-note.txt").write_text("example local note\n")
